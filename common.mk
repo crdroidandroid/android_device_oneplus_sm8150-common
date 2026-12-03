@@ -276,7 +276,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     vendor.lineage.oplus_als.service \
     android.hardware.sensors@2.1-service.oneplus_msmnile \
-    sensors.oplus
+    sensors.udfps
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml \
