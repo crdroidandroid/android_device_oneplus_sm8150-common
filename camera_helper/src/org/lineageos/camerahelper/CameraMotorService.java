@@ -21,6 +21,8 @@ public class CameraMotorService extends Service implements Handler.Callback {
     private static final String TAG = "CameraMotorService";
 
     public static final int CAMERA_EVENT_DELAY_TIME = 100; // ms
+    // A full movement takes a bit over 600 ms
+    private static final int MOTOR_MOVE_TIME = 800; // ms
 
     public static final String FRONT_CAMERA_ID = "1";
 
@@ -29,8 +31,7 @@ public class CameraMotorService extends Service implements Handler.Callback {
 
     private Handler mHandler = new Handler(this);
 
-    private long mClosedEvent;
-    private long mOpenEvent;
+    private long mMoveEndTime;
 
     private CameraManager.AvailabilityCallback mAvailabilityCallback =
             new CameraManager.AvailabilityCallback() {
@@ -39,13 +40,7 @@ public class CameraMotorService extends Service implements Handler.Callback {
                     super.onCameraAvailable(cameraId);
 
                     if (cameraId.equals(FRONT_CAMERA_ID)) {
-                        mClosedEvent = SystemClock.elapsedRealtime();
-                        if (SystemClock.elapsedRealtime() - mOpenEvent < CAMERA_EVENT_DELAY_TIME
-                                && mHandler.hasMessages(MSG_CAMERA_OPEN)) {
-                            mHandler.removeMessages(MSG_CAMERA_OPEN);
-                        }
-                        mHandler.sendEmptyMessageDelayed(MSG_CAMERA_CLOSED,
-                                CAMERA_EVENT_DELAY_TIME);
+                        scheduleMotorMessage(MSG_CAMERA_CLOSED);
                     }
                 }
 
@@ -54,16 +49,17 @@ public class CameraMotorService extends Service implements Handler.Callback {
                     super.onCameraUnavailable(cameraId);
 
                     if (cameraId.equals(FRONT_CAMERA_ID)) {
-                        mOpenEvent = SystemClock.elapsedRealtime();
-                        if (SystemClock.elapsedRealtime() - mClosedEvent < CAMERA_EVENT_DELAY_TIME
-                                && mHandler.hasMessages(MSG_CAMERA_CLOSED)) {
-                            mHandler.removeMessages(MSG_CAMERA_CLOSED);
-                        }
-                        mHandler.sendEmptyMessageDelayed(MSG_CAMERA_OPEN,
-                                CAMERA_EVENT_DELAY_TIME);
+                        scheduleMotorMessage(MSG_CAMERA_OPEN);
                     }
                 }
             };
+
+    private void scheduleMotorMessage(int what) {
+        // Only the latest camera state matters
+        mHandler.removeMessages(MSG_CAMERA_CLOSED);
+        mHandler.removeMessages(MSG_CAMERA_OPEN);
+        mHandler.sendEmptyMessageDelayed(what, CAMERA_EVENT_DELAY_TIME);
+    }
 
     @Override
     public void onCreate() {
@@ -90,6 +86,14 @@ public class CameraMotorService extends Service implements Handler.Callback {
 
     @Override
     public boolean handleMessage(Message msg) {
+        // The motor driver drops commands while the motor is moving, so wait for it to finish
+        long wait = mMoveEndTime - SystemClock.elapsedRealtime();
+        if (wait > 0) {
+            mHandler.sendEmptyMessageDelayed(msg.what, wait);
+            return true;
+        }
+        mMoveEndTime = SystemClock.elapsedRealtime() + MOTOR_MOVE_TIME;
+
         switch (msg.what) {
             case MSG_CAMERA_CLOSED:
                 CameraMotorController.setMotorDirection(CameraMotorController.DIRECTION_DOWN);
