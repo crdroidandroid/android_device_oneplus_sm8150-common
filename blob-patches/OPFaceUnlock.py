@@ -14,6 +14,29 @@ from extract_utils.fixups_blob import (
 )
 
 
+# The SNPE 1.2.8 GPU runtime only accepts the Adreno models in its built-in
+# table, while the newer Adreno driver reports this GPU as an Adreno 650.
+# Turn the (unused here) Adreno 505 entry into an Adreno 650 one, using the
+# same GPU family as Adreno 640: (offset, original, patched).
+SNPE_LIB = 'lib/arm64-v8a/libSNPE_G.so'
+SNPE_PATCHES = [
+    # mov x2, #505 -> mov x2, #650
+    (0xECE48, bytes.fromhex('223f80d2'), bytes.fromhex('425180d2')),
+    # mov w2, #14 -> mov w2, #13
+    (0xECE50, bytes.fromhex('c2018052'), bytes.fromhex('a2018052')),
+]
+
+
+def patch_snpe(data: bytes) -> bytes:
+    patched = bytearray(data)
+    for offset, old, new in SNPE_PATCHES:
+        current = data[offset : offset + len(old)]
+        if current not in (old, new):
+            raise ValueError(f'Unexpected {SNPE_LIB} contents at {offset:#x}')
+        patched[offset : offset + len(new)] = new
+    return bytes(patched)
+
+
 def blob_fixup(
     ctx: BlobFixupCtx,
     file: File,
@@ -51,6 +74,10 @@ def blob_fixup(
             pad = (-(base + 4)) % 4096
             out.extra = b'\x9d\x99' + pad.to_bytes(2, 'little') + b'\x00' * pad
 
-            zout.writestr(out, zin.read(info.filename))
+            data = zin.read(info.filename)
+            if info.filename == SNPE_LIB:
+                data = patch_snpe(data)
+
+            zout.writestr(out, data)
 
     shutil.copy2(tmp_path, file_path)
