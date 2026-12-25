@@ -166,4 +166,8 @@
          1: 2 button mode (back, home buttons + swipe up for overview)
          2: gestures only for back, home and overview -->
     <integer name="config_navBarInteractionMode">2</integer>
+
+    <!-- Offer "Swipe up to use Face Unlock", enabled by default, so the pop-up camera only comes
+         out on demand -->
+    <bool name="config_faceAuthOnSecurityView">true</bool>
 </resources>
