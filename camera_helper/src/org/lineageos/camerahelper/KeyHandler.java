@@ -56,6 +56,13 @@ public class KeyHandler implements DeviceKeyHandler {
                     showCameraMotorCannotGoDownWarning();
                 }
                 break;
+            case MOTOR_EVENT_UP:
+            case MOTOR_EVENT_UP_NORMAL:
+            case MOTOR_EVENT_DOWN:
+            case MOTOR_EVENT_DOWN_NORMAL:
+                // Progress reports only. Apps would take them for user key presses, which
+                // for example cancels face unlock on the bouncer.
+                break;
             default:
                 return event;
         }
