@@ -155,7 +155,6 @@ PRODUCT_PACKAGES += \
     android.hardware.fastboot@1.1-impl.custom
 
 # Face unlock
-TARGET_FACE_UNLOCK_SUPPORTED := true
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.face-service.oneplus
 
