@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2022 The crDroid Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+
+    <!-- Furthest the chip may drop below the shortcut row before it goes above the icon -->
+    <dimen name="dynamic_bar_keyguard_chip_max_drop">20dp</dimen>
+
+</resources>
